@@ -90,6 +90,24 @@ def get_formatted_persona(dialogue: Dialogue, persona_type: Optional[str], turn_
         return ""
     return f"Student Persona:\n{persona}\n\n"
 
+
+def format_action_features(dialogue: Dialogue):
+    """Format pre-session behavioral signals for the student simulator."""
+    features = dialogue.get("action_features") or {}
+    history = features.get("history") or {}
+    if not history.get("action_count"):
+        return ""
+    counts = history.get("action_counts") or {}
+    count_text = ", ".join(f"{name}: {count}" for name, count in counts.items())
+    return (
+        "Student Behavioral History (actions before this tutoring session):\n"
+        f"Total actions: {history['action_count']}\n"
+        f"Action counts: {count_text}\n"
+        f"First action: {history.get('first_action')}\n"
+        f"Last action: {history.get('last_action')}\n"
+        f"Active duration (seconds): {history.get('duration_seconds', 0.0)}\n\n"
+    )
+
 LETTERS = ["A", "B", "C", "D"]
 
 def format_question(dialogue: Dialogue, kcs_src: str = None):
@@ -132,6 +150,7 @@ def get_local_prompt(dialogue: Dialogue, role: str, tokenizer: PreTrainedTokeniz
 
 
     if role == "student":
+        context += format_action_features(dialogue)
         context += get_formatted_persona(dialogue, persona_type, turn_idx=_ending_turn - 1)
     question = format_question(dialogue, kcs_src=kcs_src)
     context += f"Question:\n{question}\n\n"

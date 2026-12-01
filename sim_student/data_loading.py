@@ -17,7 +17,7 @@ def parse_obj(obj: str):
         return None
 
 def read_csv(path: str, extra_obj_cols: Optional[List[str]] = None):
-    obj_cols = ["turns", "subjects", "gt_turns", "correctness", "ocean_persona", "question_annotation", "eedi_kcs", "acts", "turn_prev"]
+    obj_cols = ["turns", "subjects", "gt_turns", "correctness", "ocean_persona", "question_annotation", "eedi_kcs", "acts", "turn_prev", "action_features"]
     if extra_obj_cols:
         obj_cols.extend(extra_obj_cols)
     df = pd.read_csv(path, converters={col: parse_obj for col in obj_cols})

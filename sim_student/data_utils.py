@@ -18,6 +18,7 @@ class Dialogue(TypedDict):
     correctness: Optional[dict]
     eedi_kcs: Optional[dict]
     acts: Optional[dict]
+    action_features: Optional[dict]
     ocean_persona: Optional[dict]
     freeform_persona: Optional[str]
     # Attributes for full dialogue generation
