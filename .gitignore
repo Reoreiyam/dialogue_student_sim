@@ -1,0 +1,18 @@
+# Local datasets and derived annotations
+/data/
+/wh5n9-osfstorage-archive/
+
+# Local model checkpoints and evaluation outputs
+/.venv/
+/saved_models/
+/results/
+
+# Local LLM/API caches and temporary files
+/openai_cache_*.json
+/temp.jsonl
+
+# Python and macOS metadata
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
