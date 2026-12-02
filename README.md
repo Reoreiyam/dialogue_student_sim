@@ -91,3 +91,9 @@ stores them in the annotated CSVs; actions during the current problem are also
 stored separately when they can be matched by IDs and timestamps. The raw
 action rows are not appended to dialogue turns. If the file is stored
 elsewhere, pass `--action-logs /path/to/action_logs.csv`.
+
+The annotated `question` field is converted from the source HTML into readable
+plain text while preserving paragraph and line-break structure. The original
+HTML is retained separately in `question_html` for traceability and possible
+reprocessing. Image alt text is represented as `[Image: ...]`; image files are
+not embedded in the CSV.

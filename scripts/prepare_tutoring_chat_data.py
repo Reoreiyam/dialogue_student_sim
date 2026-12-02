@@ -11,7 +11,9 @@ import argparse
 import csv
 import json
 import random
+import re
 from collections import Counter, defaultdict
+from html.parser import HTMLParser
 from pathlib import Path
 
 import pandas as pd
@@ -43,6 +45,66 @@ def clean_text(value: object) -> str:
     if pd.isna(value):
         return ""
     return str(value).replace("\r", " ").replace("\n", " ").strip()
+
+
+class QuestionHTMLParser(HTMLParser):
+    """Convert question HTML to readable text without losing block structure."""
+
+    BLOCK_TAGS = {
+        "address", "article", "aside", "blockquote", "div", "dl", "dt", "dd",
+        "h1", "h2", "h3", "h4", "h5", "h6", "li", "ol", "p", "pre", "section",
+        "table", "tbody", "td", "tfoot", "th", "thead", "tr", "ul",
+    }
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self.skip_depth = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        tag = tag.lower()
+        if tag in {"script", "style"}:
+            self.skip_depth += 1
+            return
+        if self.skip_depth:
+            return
+        if tag == "br" or tag in self.BLOCK_TAGS:
+            self.parts.append("\n")
+        if tag == "img":
+            alt = dict(attrs).get("alt")
+            if alt:
+                self.parts.append(f"[Image: {alt}]")
+
+    def handle_endtag(self, tag: str) -> None:
+        tag = tag.lower()
+        if tag in {"script", "style"}:
+            self.skip_depth = max(0, self.skip_depth - 1)
+            return
+        if not self.skip_depth and tag in self.BLOCK_TAGS:
+            self.parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        if not self.skip_depth:
+            self.parts.append(data)
+
+    def text(self) -> str:
+        text = "".join(self.parts).replace("\r", "\n").replace("\xa0", " ")
+        lines = []
+        for line in text.split("\n"):
+            line = re.sub(r"[ \t]+", " ", line).strip()
+            if line:
+                lines.append(line)
+        return "\n".join(lines)
+
+
+def clean_question_html(value: object) -> str:
+    """Keep question meaning while removing presentation-only HTML markup."""
+    if pd.isna(value):
+        return ""
+    parser = QuestionHTMLParser()
+    parser.feed(str(value))
+    parser.close()
+    return parser.text()
 
 
 def normalize_id(value: object) -> str:
@@ -195,7 +257,8 @@ def build_dialogues(source: Path) -> pd.DataFrame:
         if not turns or not any(turn["role"] == "student" for turn in turns):
             continue
 
-        question = clean_text(problem["problem_html"]) if problem is not None else ""
+        question_html = str(problem["problem_html"]).strip() if problem is not None and not pd.isna(problem["problem_html"]) else ""
+        question = clean_question_html(question_html)
         skill_code = clean_text(problem["problem_skill_code"]) if problem is not None else ""
         skill_description = clean_text(problem["problem_skill_description"]) if problem is not None else ""
         subject = skill_code or skill_description
@@ -211,6 +274,7 @@ def build_dialogues(source: Path) -> pd.DataFrame:
                 "InterventionId": request.get("assignment_id"),
                 "sequence_id": sequence_id,
                 "question": question,
+                "question_html": question_html,
                 "subjects": json.dumps([subject] if subject else [], ensure_ascii=False),
                 "sequence_name": sequence_name,
                 "turns": json.dumps(turns, ensure_ascii=False),
